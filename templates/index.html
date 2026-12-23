@@ -1,58 +1,45 @@
-    <script>
-        // Voice synthesis configuration
-        function speakText(text) {
-            if ('speechSynthesis' in window) {
-                // Stop any current speech
-                window.speechSynthesis.cancel();
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nova-AI Powerhouse</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    #log { border: 1px solid #ccc; padding: 12px; min-height: 220px; margin-bottom: 12px; white-space: pre-wrap; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px; }
+    button { padding: 10px 16px; }
+  </style>
+</head>
+<body>
+  <h1>Nova-AI Powerhouse</h1>
+  <div id="log">Ready.</div>
+  <form id="chat-form">
+    <input id="prompt" type="text" placeholder="Type a message..." required />
+    <button type="submit">Send</button>
+  </form>
 
-                // Clean up Markdown symbols (*, #, $, etc.) so the voice reads cleanly
-                const cleanText = text.replace(/[*#$`\\_]/g, '');
+  <script>
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("prompt");
+    const log = document.getElementById("log");
 
-                const utterance = new SpeechSynthesisUtterance(cleanText);
-                utterance.rate = 0.95; // Clear, authoritative pacing
-                utterance.pitch = 1.0;
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const prompt = input.value.trim();
+      if (!prompt) return;
+      log.textContent += `\n\nYou: ${prompt}`;
+      input.value = "";
 
-                // Select a preferred clear English voice if available
-                const voices = window.speechSynthesis.getVoices();
-                const preferredVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Female')));
-                if (preferredVoice) {
-                    utterance.voice = preferredVoice;
-                }
-
-                window.speechSynthesis.speak(utterance);
-            }
-        }
-
-        async function sendQuery() {
-            const input = document.getElementById("queryInput");
-            const consoleBox = document.getElementById("console");
-            const prompt = input.value.trim();
-
-            if (!prompt) return;
-
-            consoleBox.innerText += `\n\nUser: ${prompt}`;
-            input.value = "";
-            consoleBox.scrollTop = consoleBox.scrollHeight;
-
-            try {
-                const response = await fetch("/api/query", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ prompt: prompt })
-                });
-
-                const data = await response.json();
-                if (data.error) {
-                    consoleBox.innerText += `\n\nNova-AI Core: ${data.error}`;
-                    speakText("Telemetry alert. System encountered an issue.");
-                } else {
-                    consoleBox.innerText += `\n\nNova-AI Core: ${data.response}`;
-                    // Trigger live voice execution
-                    speakText(data.response);
-                }
-            } catch (err) {
-                consoleBox.innerText += `\n\nNova-AI Core: Network connection fault. Unable to process request.`;
-            }
-            consoleBox.scrollTop = consoleBox.scrollHeight;
-        }
-    </script>
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt }),
+      });
+      const data = await res.json();
+      log.textContent += `\nAI: ${data.reply || data.error || "No response"}`;
+    });
+  </script>
+</body>
+</html>
